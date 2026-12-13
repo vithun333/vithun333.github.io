@@ -48,8 +48,16 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
     const pod=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.06,40),darkM);pod.rotation.z=Math.PI/2;pod.position.set(sd*-.035,-.04,.04);cl.add(pod);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,10,40),greyM);ring.rotation.y=Math.PI/2;ring.position.set(sd*-.068,-.04,.04);cl.add(ring);
     const grille=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.01,40),new THREE.MeshStandardMaterial({color:0x1a1c21,metalness:.6,roughness:.55,envMapIntensity:.8,normalMap:nmap('mesh',[3,3]),normalScale:new THREE.Vector2(1.4,1.4)}));grille.rotation.z=Math.PI/2;grille.position.set(sd*-.066,-.04,.04);cl.add(grille);
-    const hook=new THREE.Mesh(new THREE.TorusGeometry(.17,.024,12,40,Math.PI*1.05),darkM);hook.rotation.set(0,Math.PI/2,Math.PI*.98);hook.position.set(0,-.02,-.08);cl.add(hook);hook.userData.part='fit';
-    const tip=new THREE.Mesh(new THREE.SphereGeometry(.03,16,12),darkM);tip.position.set(0,-.2,-.04);cl.add(tip);tip.userData.part='fit';
+    /* The hook used to stop at 189 degrees and, worse, it was centred well
+       behind the speaker pod, so it was a half loop sitting behind the ear
+       rather than a hook around it. It now sweeps 333 degrees on a radius
+       that clears the ear all the way round, and the loop is centred on the
+       pod so the ear sits inside it. The opening is rotated to face forward,
+       where the temple arm arrives. The tube is thinned so the extra length
+       does not read as a bracelet. */
+    const hook=new THREE.Mesh(new THREE.TorusGeometry(.2,.021,12,56,Math.PI*1.85),darkM);hook.rotation.set(0,Math.PI/2,Math.PI*.75);hook.position.set(0,-.05,.04);cl.add(hook);hook.userData.part='fit';
+    /* the soft end-piece, moved to where the longer arc actually finishes */
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.026,16,12),darkM);tip.position.set(0,.14,.102);cl.add(tip);tip.userData.part='fit';
     const mics=[];for(let k=0;k<3;k++){const an=Math.PI*.15+k*.42;const m=new THREE.Mesh(new THREE.SphereGeometry(.01,10,8),new THREE.MeshBasicMaterial({color:0x3a3f48}));m.position.set(sd*.0,-.04+Math.cos(an)*.115,.04+Math.sin(an)*.115);cl.add(m);mics.push(m)}
     cl.userData={pod,mics,sd};
   });
