@@ -41,6 +41,10 @@
     if(cv.__soft)cv.__soft.sync();
     document.title=c.name+' — Vithun';
     window.caseReveal(cv,cv);
+    /* the interactive sections, for whichever case study carries them. It
+       rebuilds itself per paint, so swapping projects never leaves the last
+       one's timers running. */
+    if(window.initSentient)window.initSentient(cv);
     magnet(cv.querySelector('.backbtn'));
   }
 
@@ -68,9 +72,23 @@
     b.addEventListener('mouseleave',function(){tX=0;tY=0;start();});
   }
 
+  /* A case study carrying the visor cannot be painted into this overlay: its
+     build binds to its own markup as its script parses, and nothing here has
+     run by then. Those open as the real document instead, which is what
+     case.html has always been. Returns true when it took the navigation. */
+  function handoff(i){
+    var c=window.CASES[i];
+    if(!c||!c.visor)return false;
+    var url='case.html?p='+i;
+    if(window.curtainUp)window.curtainUp(function(){location.href=url;},660);
+    else location.href=url;
+    return true;
+  }
+
   /* from: 'pg' when opened out of the playground, so Back returns there */
   function show(i,from,push){
     i=Math.max(0,Math.min(window.CASES.length-1,i|0));
+    if(handoff(i)){if(open)hide();return;}
     if(!open){
       lastFocus=document.activeElement;
       restore={title:document.title,url:location.pathname+location.search+location.hash,from:from||null};
@@ -118,6 +136,7 @@
   var swapping=false;
   function swap(i){
     if(swapping||!open)return;
+    if(handoff(i))return;                      // Next project landing on Sentient
     swapping=true;
     cv.classList.remove('on');
     setTimeout(function(){

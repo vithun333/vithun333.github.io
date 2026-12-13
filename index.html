@@ -578,6 +578,11 @@ body.lines-in .fl-track{transform:scaleX(1)}
   border:1px solid var(--panel-rule);border-radius:60px;padding:12px 22px;
   font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--panel-fg)}
 .soon i{width:7px;height:7px;border-radius:50%;background:var(--pc,var(--accent));flex:none}
+/* character-art panel — the artwork is painted on that same pink, so the
+   letterboxing a contain fit leaves is invisible and the whole figure shows */
+.prevcard.artcard .shot{background:#FF0793}
+.prevcard.artcard .shot img{object-fit:contain;transform:scale(1.07)}
+#pgPrev.on .prevcard.artcard .shot img{transform:none}
 .pgtile-in{position:relative;width:100%;height:100%;overflow:hidden;border-radius:3px;background:var(--paper-3);
   transition:transform .55s var(--ease),box-shadow .55s var(--ease),opacity .5s var(--ease);will-change:transform}
 .pgtile img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.06);
@@ -676,6 +681,7 @@ body.lines-in .fl-track{transform:scaleX(1)}
 @media (max-width:760px){
   .prevcard{grid-template-columns:1fr}
   .prevcard .shot{aspect-ratio:16/10}
+  .prevcard.artcard .shot{aspect-ratio:3/4;max-height:50vh}
 }
 @media (max-width:760px){.pg-top p{display:none}}
 
@@ -753,6 +759,7 @@ body.lines-in .fl-track{transform:scaleX(1)}
   .prevcard{grid-template-columns:1fr;max-height:86vh;overflow:auto;-webkit-overflow-scrolling:touch}
   .prevcard .shot{aspect-ratio:16/10}
   .prevcard.bookcard .shot{aspect-ratio:auto;max-height:42vh;padding:14px;gap:10px}
+  .prevcard.artcard .shot{aspect-ratio:3/4;max-height:46vh}
   .prevcard.bookcard .synopsis{max-height:none;overflow:visible}
   .prevcard .info{padding:22px 20px 26px;gap:12px}
   .prev-x{top:10px;right:10px}
@@ -884,7 +891,7 @@ body.arrowing .wrow:focus-visible{outline:none}
       <p class="rv rv-d1">As a child, watching Tony Stark interact with J.A.R.V.I.S. sparked a fascination with the idea of technology that feels effortless and deeply human. In that moment, I knew I wanted to pursue a career dedicated to designing the kinds of intelligent, intuitive experiences that once felt like science fiction.</p>
       <div class="facts">
         <div class="fact rv"><b>3</b><span>Years designing</span></div>
-        <div class="fact rv rv-d1"><b>06</b><span>Selected projects</span></div>
+        <div class="fact rv rv-d1"><b>07</b><span>Selected projects</span></div>
         <div class="fact rv rv-d2"><b>YVR</b><span>Vancouver, Canada</span></div>
       </div>
     </div>
@@ -1040,6 +1047,8 @@ const sessSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 
 /* ---------------- DATA ---------------- */
 const PROJECTS=[
+ {name:"Sentient",cat:"Worldbuilding / Speculative Product Design",year:"2026",time:"8 months",img:"SEN1.png",thumb:"th-SEND.jpg",color:"#C8102E",
+  blurb:"A novel series and game set in New Manhattan, 2100, where I specified the neural chip forty-one million people carry, the overlay it paints on the city, and the visor worn by everyone who refused one."},
  {name:"Vancouver Police Museum",cat:"UI/UX — Accessibility",year:"2025",time:"4 months",img:"VPM1.png",thumb:"th-VPMD.jpg",color:"#3B82F6",
   blurb:"An accessibility-focused museum app grounded in four months of on-site research and stakeholder collaboration."},
  {name:"Zealty",cat:"UX Research",year:"2025",time:"4 months",img:"Z1.png",thumb:"th-ZD.jpg",color:"#EC4899",
@@ -1048,7 +1057,7 @@ const PROJECTS=[
   blurb:"A visual design system and template kit for a Langley wellness studio, so a small team can publish on-brand social content without a designer."},
  {name:"tidbit",cat:"UI/UX Hackathon",year:"2024",time:"1 day",img:"tb1.png",thumb:"th-tb1.jpg",color:"#F5821F",   // thumb = device mockup
   blurb:"A quick cooking app you browse by swiping, turning recipe overload into simple instructions you follow one step at a time, built in a single day."},
- {name:"Echo of Motion",cat:"Wearable Interaction",year:"2026",time:"1 month",img:"EOMD.png",thumb:"th-EOMD.jpg",color:"#EF4444",
+ {name:"Echo of Motion",cat:"Wearable Interaction",year:"2026",time:"1 month",img:"EOMD.png",thumb:"th-EOMD.jpg",color:"#A855F7",
   blurb:"A wearable drawing interface that translates wrist movement into expressive lines in real time on a digital canvas."},
  {name:"The Uneven Wave",cat:"Frontend / Data Viz",year:"2026",time:"2 months",img:"TUW-1.png",thumb:"th-TUVD.jpg",color:"#CDB89A",
   blurb:"An interactive data-visualisation site, driven by scrolling, that explores AI's spread through gaming, marketing and media."}
@@ -1095,6 +1104,17 @@ const FILM={name:"Horroscope",cat:"Film / Cinematography",film:true,color:"#FF6A
          "https://img.youtube.com/vi/1duDiLWw14M/hqdefault.jpg",
          "https://img.youtube.com/vi/1duDiLWw14M/mqdefault.jpg"]};
 FILM.thumb=FILM.shots[1];
+
+/* character-art panel — appears among the playground tiles */
+const ART={name:"Kira",cat:"Character Design / Illustration",art:true,color:"#FF0793",
+  thumb:"th-kira.jpg", full:"kira.png",
+  blurb:[
+    "Kira leads the Unlinked, the outlawed few in Sentient who turned the chip down. She was the first character I drew for the book and the one I kept returning to.",
+    "I wanted a face that reads as a threat and a shelter at the same time. Heavy linework, flat colour with no shading to soften it, and a single raw pink behind her so there is nowhere to look except at her.",
+    "Drawn in vector, so she holds up at a thumbnail and at full print size without a line being redrawn."
+  ],
+  medium:"Vector illustration",from:"Sentient",
+  note:"Character art for Sentient"};
 function chainSrc(img,list,i){                       // try each source until one loads
   if(!img)return;i=i||0;
   img.onerror=()=>{if(i+1<list.length)chainSrc(img,list,i+1);
@@ -1105,6 +1125,7 @@ function chainSrc(img,list,i){                       // try each source until on
 /* the device mockup leads (listed twice so it dominates), with a couple of
    detail shots mixed in so the playground wall never looks repetitive        */
 const SHOTS=[
+ ["th-SEND.jpg","th-SEND.jpg","th-SEN2.jpg","th-SEN3.jpg","th-SEN5.jpg"],
  ["th-VPMD.jpg","th-VPMD.jpg","th-VPM2.jpg","th-VPM4.jpg"],
  ["th-ZD.jpg","th-ZD.jpg","th-Z2.jpg","th-Z3.jpg"],
  ["th-HAS.jpg","th-HAS.jpg","th-HAS2.jpg","th-HAS3.jpg"],
@@ -1125,10 +1146,10 @@ const TOOLS=[["Figma","figma.svg"],["Photoshop","photoshop.png"],["After Effects
  ["Framer","framer.svg"],["VS Code","vscode.png"],["GitHub","github.svg"],["Notion","notion.svg"],["Observable","observable.svg"],
  ["Claude","claude.png"],["ProtoPie","protopie.png"]];
 /* each frame carries the project it came from, shown on hover */
-const GALLERY=[["th-tb1.jpg","tidbit"],["th-VPM2.jpg","Vancouver Police Museum"],
-  ["th-book.jpg","Sentient"],["th-Z2.jpg","Zealty"],["th-320-2.jpg","Echo of Motion"],
+const GALLERY=[["th-tb1.jpg","tidbit"],["th-SEN2.jpg","Sentient"],["th-VPM2.jpg","Vancouver Police Museum"],
+  ["th-book.jpg","Sentient"],["th-Z2.jpg","Zealty"],["th-320-2.jpg","Echo of Motion"],["th-SEND.jpg","Sentient"],
   ["th-TUW-2.jpg","The Uneven Wave"],["th-HAS.jpg","Harmony Arts Studio"],["th-tb34.jpg","tidbit"],["th-horroscope.jpg","Horroscope"],
-  ["th-VPM4.jpg","Vancouver Police Museum"],["th-Z3.jpg","Zealty"],["th-HAS2.jpg","Harmony Arts Studio"],["th-TUW-3.jpg","The Uneven Wave"]];
+  ["th-VPM4.jpg","Vancouver Police Museum"],["th-SEN5.jpg","Sentient"],["th-Z3.jpg","Zealty"],["th-HAS2.jpg","Harmony Arts Studio"],["th-TUW-3.jpg","The Uneven Wave"]];
 
 /* ---------------- BUILD MARKUP ---------------- */
 $('#wlist').innerHTML=PROJECTS.map((p,i)=>`
@@ -2098,18 +2119,19 @@ if(!COARSE)(function(){
         }}
 
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-        const roll=rnd(),isFilm=roll<.10,isBook=!isFilm&&roll<.19;  // ~1 in 10 film, ~1 in 11 book
-        const pi=g[r][c],p=isFilm?FILM:isBook?BOOK:PROJECTS[pi];
+        const roll=rnd(),isFilm=roll<.10,isBook=!isFilm&&roll<.19,
+              isArt=!isFilm&&!isBook&&roll<.27;                    // film, novel, character art
+        const pi=g[r][c],p=isFilm?FILM:isBook?BOOK:isArt?ART:PROJECTS[pi];
         const shots=SHOTS[pi]||[p.thumb],
-              src=(isFilm||isBook)?p.thumb:shots[Math.floor(rnd()*shots.length)];
+              src=(isFilm||isBook||isArt)?p.thumb:shots[Math.floor(rnd()*shots.length)];
         const L=DEPTHS[Math.floor(rnd()*DEPTHS.length)];          // depths scattered, not striped
         const el=document.createElement('div');
-        el.className='pgtile '+L.cls+(isFilm?' film':'')+(isBook?' book':'');
+        el.className='pgtile '+L.cls+(isFilm?' film':'')+(isBook?' book':'')+(isArt?' art':'');
         el.style.width=TW+'px';el.style.height=TH+'px';
         el.innerHTML='<div class="pgtile-in"><img alt="'+p.name+'" draggable="false">'+
           (isFilm?'<span class="play"></span>':'')+
           '<span class="pgtile-meta"><b>'+p.name+'</b><span>'+p.cat+'</span></span></div>';
-        el.dataset.pi=isFilm?'film':isBook?'book':pi;
+        el.dataset.pi=isFilm?'film':isBook?'book':isArt?'art':pi;
         const im=el.querySelector('img');
         if(isFilm)chainSrc(im,FILM.shots);else{im.loading='lazy';im.src=src;}
         world.appendChild(el);
@@ -2210,26 +2232,32 @@ if(!COARSE)(function(){
   /* ---- preview card ---- */
   const prev=$('#pgPrev');
   function showPreview(pi){
-    const isFilm=(pi==='film'), isBook=(pi==='book');
-    const p=isFilm?FILM:isBook?BOOK:PROJECTS[+pi];
+    const isFilm=(pi==='film'), isBook=(pi==='book'), isArt=(pi==='art');
+    const p=isFilm?FILM:isBook?BOOK:isArt?ART:PROJECTS[+pi];
     if(!p||!prev)return;
     const old=prev.querySelector('.prevcard');if(old)old.remove();
     const card=document.createElement('div');
-    card.className='prevcard'+(isFilm?' filmcard':'')+(isBook?' bookcard':'');
+    card.className='prevcard'+(isFilm?' filmcard':'')+(isBook?' bookcard':'')+(isArt?' artcard':'');
     card.style.setProperty('--pc',p.color);
     const rows=isBook?''
       :isFilm?'<div class="rows"><div><span>Role</span><b>'+FILM.role+'</b></div>'+
               '<div><span>Team</span><b>'+FILM.crew+'</b></div></div>'
+      :isArt?'<div class="rows"><div><span>Medium</span><b>'+ART.medium+'</b></div>'+
+             '<div><span>From</span><b>'+ART.from+'</b></div></div>'
       :'<div class="rows"><div><span>Year</span><b>'+p.year+'</b></div>'+
        '<div><span>Timeframe</span><b>'+(p.time||'—')+'</b></div></div>';
     const cta=isFilm
       ? '<a class="go" href="'+FILM.url+'" target="_blank" rel="noopener">▶ &nbsp;Watch on YouTube ↗</a>'
       : isBook
       ? '<span class="soon"><i></i>'+BOOK.note+'</span>'
+      : isArt
+      ? '<span class="soon"><i></i>'+ART.note+'</span>'
       : '<button class="go" type="button">Open case study →</button>';
     const shot=isBook
       ? '<div class="shot"><figure><img src="'+BOOK.thumb+'" alt="'+p.name+' mockup"><figcaption>Print mockup</figcaption></figure>'+
         '<figure><img src="'+BOOK.cover+'" alt="'+p.name+' full cover"><figcaption>Full wrap cover</figcaption></figure></div>'
+      : isArt
+      ? '<div class="shot"><img src="'+ART.full+'" alt="'+p.name+', leader of the Unlinked"></div>'
       : '<div class="shot"><img alt="'+p.name+'"'+(isFilm?'':' src="'+(p.thumb||p.img)+'"')+'>'+
         (isFilm?'<a class="play big" href="'+FILM.url+'" target="_blank" rel="noopener" '+
                 'aria-label="Watch '+p.name+' on YouTube"></a>':'')+'</div>';
@@ -2249,7 +2277,7 @@ if(!COARSE)(function(){
     /* two frames so the browser paints the small/offset state first —
        without this the card would simply appear at its final size      */
     requestAnimationFrame(()=>requestAnimationFrame(()=>prev.classList.add('on')));
-    if(!isFilm&&!isBook)card.querySelector('.go').addEventListener('click',()=>{
+    if(!isFilm&&!isBook&&!isArt)card.querySelector('.go').addEventListener('click',()=>{
       /* remember the playground so Back returns here, not to the work list */
       if(window.openCase){hidePreview();closePG();window.openCase(+pi,'pg');return;}
       curtainUp(()=>location.href='case.html?p='+pi+'&from=pg',660);
@@ -2339,6 +2367,9 @@ function start(){
 <link rel="stylesheet" href="case.css">
 <link rel="stylesheet" href="pages.css">
 <script src="cases.js"></script>
+<!-- sentient.js is not loaded here on purpose: the one case study that
+     uses it opens as case.html, because its visor build has to be in the
+     document before its own script parses. -->
 <script src="globe-mask.js"></script>
 <script src="globe.js"></script>
 <script src="pages.js"></script>

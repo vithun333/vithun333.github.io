@@ -133,6 +133,7 @@ a:focus-visible,button:focus-visible{outline-offset:4px}
 <main id="app" class="cv"></main>
 
 <script src="cases.js"></script>
+<script src="sentient.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,n)=>a+(b-a)*n;
@@ -146,6 +147,32 @@ document.documentElement.style.setProperty('--tint',c.color);
 
 $('#app').innerHTML=caseHTML(idx,{backHref:'index.html#work',nextHref:'case.html?p={i}'});
 caseReveal($('#app'),null);
+if(window.initSentient)initSentient($('#app'));   // the interactive sections, where a case carries them
+
+/* ---------------- the two Sentient builds ---------------------------------
+   One case study carries a three.js scene, an OS and six interactive demos
+   that came as packages. They bind to their markup as they parse and they are
+   about a megabyte of textures between them, so they are fetched here rather
+   than in <head>: only on the case that has them, and only after that case's
+   markup is already in the document.
+
+   The scripts have to run in the order written: three.js, then its three
+   example add-ons, then the textures they read, then the two builds. A script
+   element created in JS defaults to async, which would let them race;
+   async=false restores document order for dynamically inserted scripts, which
+   is exactly what this needs and is why it is set on every one of them.   */
+if(c.visor)(function(){
+  ['features.css','visor-base.css','visor.css'].forEach(function(href){
+    var l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l);
+  });
+  ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js',
+   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js',
+   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js',
+   'visor-assets.js','visor.js','features.js'].forEach(function(src){
+    var s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s);
+  });
+})();
 $$('.hi').forEach((el,i)=>setTimeout(()=>el.classList.add('in'),340+i*110));   // staggered hero entrance
 
 /* the theme control is the shared one in theme.js */
