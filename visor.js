@@ -196,17 +196,50 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
     cg.save();cg.globalAlpha=.35;cg.translate(0,hz*2);cg.scale(1,-1);cg.filter='blur(6px)';cg.drawImage(city,0,hz-h*.4,w,h*.4,0,hz-h*.4,w,h*.4);cg.restore();
     // street lamps
     for(let i=0;i<6;i++){const x=w*(.08+i*.17),y=hz-h*.22;cg.fillStyle='#0a0c12';cg.fillRect(x,y,3,h*.4);const gr=cg.createRadialGradient(x,y,0,x,y,40);gr.addColorStop(0,'rgba(220,235,255,.55)');gr.addColorStop(1,'rgba(220,235,255,0)');cg.fillStyle=gr;cg.fillRect(x-40,y-40,80,80)}}
-  const ENVS=[{k:'night',t:'Skyline',src:'bg/night.webp',rain:1},{k:'day',t:'Rooftop',src:'bg/day.webp',rain:0}];
-  (window.GALLERY||[]).filter(g=>/Scenes/.test(g.cat)).forEach(g=>ENVS.push({k:g.title,t:g.title,src:g.src}));
-  let env=0,envImg=null,vig=null;const drops=Array.from({length:140},()=>[Math.random(),Math.random(),.5+Math.random()]);
-  function setEnv(i){env=i;envImg=null;if(ENVS[i].src){const im=new Image();im.onload=()=>{envImg=im};im.src=ENVS[i].src}$$('#vxEnvs button').forEach((b,q)=>b.classList.toggle('on',q===i))}
-  $('#vxEnvs').innerHTML=ENVS.map((e,i)=>`<button style="${e.src?`background-image:url(${e.src})`:'background:linear-gradient(#14213e,#3a2a4a 70%,#0a0c12)'}">${esc(e.t.split(' ')[0])}</button>`).join('');
-  $$('#vxEnvs button').forEach((b,i)=>b.addEventListener('click',()=>setEnv(i)));setEnv(0);
+  /* One place, one plate. The world outside the lens is a single photograph of
+     a wet alley in the Sprawl, so the picker that used to switch between
+     environments has nothing to switch between. What replaced it is the thing
+     a visor would actually let you change: how its optics read the scene.
+     Each mode is a different pass over the same frame, which is also what a
+     real sensor stack does rather than loading a different world. */
+  const ENVS=[{k:'alley',t:'Sprawl',src:'bg/alley.webp',rain:1}];
+  const OPTICS=[
+    {k:'std', t:'Standard', d:'Visible light',      f:'none',                              tint:'rgba(4,6,12,.26)'},
+    {k:'lowl',t:'Low light',d:'Gain +18 dB',        f:'brightness(1.9) saturate(.55) contrast(.92)', tint:'rgba(6,16,10,.22)'},
+    {k:'ther',t:'Thermal',  d:'Far infrared',       f:'grayscale(1) contrast(2.1) brightness(1.25)', tint:'rgba(20,0,40,.30)', heat:1},
+    {k:'dpth',t:'Depth',    d:'Structured light',   f:'grayscale(1) contrast(1.5) brightness(.9)',   tint:'rgba(0,30,60,.45)', grid:1}
+  ];
+  let env=0,envImg=null,vig=null,optic=0;
+  const drops=Array.from({length:140},()=>[Math.random(),Math.random(),.5+Math.random()]);
+  function setEnv(i){env=i;envImg=null;if(ENVS[i].src){const im=new Image();im.onload=()=>{envImg=im};im.src=ENVS[i].src}}
+  function setOptic(i,quiet){optic=i;$$('#vxEnvs button').forEach((b,q)=>b.classList.toggle('on',q===i));
+    vx.setAttribute('data-optic',OPTICS[i].k);
+    const r=$('#vxOpticR');if(r)r.textContent=OPTICS[i].t.toUpperCase();
+    /* announced on a change, silent on the first pass: nobody needs to be told
+       the optics are set to Standard the moment they put the visor on */
+    if(!quiet&&typeof toast==='function')toast('cam',OPTICS[i].t,OPTICS[i].d);}
+  $('#vxEnvs').innerHTML=OPTICS.map(o=>`<button><b>${esc(o.t)}</b><span>${esc(o.d)}</span></button>`).join('');
+  $$('#vxEnvs button').forEach((b,i)=>b.addEventListener('click',()=>setOptic(i)));
+  setEnv(0);setOptic(0,true);
   let hx=0,hy=0,hxG=0,hyG=0;
   vx.addEventListener('pointermove',e=>{const r=vx.getBoundingClientRect();hxG=(e.clientX-r.left)/r.width-.5;hyG=(e.clientY-r.top)/r.height-.5});
   function drawWorld(T,dt){const w=wc.clientWidth,h=wc.clientHeight;if(w!==WW||h!==WH){WW=w;WH=h;const d=Math.min(1.5,devicePixelRatio||1);wc.width=w*d;wc.height=h*d;buildCity(wc.width,wc.height)}
     hx+=(hxG-hx)*.05;hy+=(hyG-hy)*.05;const ox=-hx*wc.width*.04,oy=-hy*wc.height*.03;
-    if(envImg){const s=Math.max(wc.width/envImg.width,wc.height/envImg.height)*1.06;const iw=envImg.width*s,ih=envImg.height*s;wg.drawImage(envImg,(wc.width-iw)/2+ox,(wc.height-ih)/2+oy,iw,ih);wg.fillStyle=ENVS[env].rain?'rgba(4,6,12,.3)':'rgba(4,6,12,.42)';wg.fillRect(0,0,wc.width,wc.height);if(!vig||vig.w!==wc.width||vig.h!==wc.height){vig=wg.createRadialGradient(wc.width/2,wc.height*.45,wc.height*.25,wc.width/2,wc.height*.5,Math.max(wc.width,wc.height)*.75);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,.55)');vig.w=wc.width;vig.h=wc.height}wg.fillStyle=vig;wg.fillRect(0,0,wc.width,wc.height)}
+    if(envImg){const s=Math.max(wc.width/envImg.width,wc.height/envImg.height)*1.06;const iw=envImg.width*s,ih=envImg.height*s;
+      const O=OPTICS[optic];
+      wg.save();wg.filter=O.f;wg.drawImage(envImg,(wc.width-iw)/2+ox,(wc.height-ih)/2+oy,iw,ih);wg.restore();
+      /* thermal reads heat, not light: the bright neon goes cold and what is
+         left of the frame is pushed through a two-point ramp */
+      if(O.heat){wg.save();wg.globalCompositeOperation='color';
+        const g2=wg.createLinearGradient(0,0,0,wc.height);g2.addColorStop(0,'#2a0a5a');g2.addColorStop(.5,'#b81b4a');g2.addColorStop(1,'#ff9a1f');
+        wg.fillStyle=g2;wg.fillRect(0,0,wc.width,wc.height);wg.restore()}
+      /* depth draws the scanning grid the structured-light pass would cast */
+      if(O.grid){wg.save();wg.globalCompositeOperation='screen';wg.strokeStyle='rgba(90,190,255,.16)';wg.lineWidth=1;wg.beginPath();
+        const st=Math.max(18,wc.height/26);
+        for(let y=(T*34)%st;y<wc.height;y+=st){wg.moveTo(0,y);wg.lineTo(wc.width,y)}
+        for(let x=0;x<wc.width;x+=st){wg.moveTo(x,0);wg.lineTo(x,wc.height)}
+        wg.stroke();wg.restore()}
+      wg.fillStyle=O.tint;wg.fillRect(0,0,wc.width,wc.height);if(!vig||vig.w!==wc.width||vig.h!==wc.height){vig=wg.createRadialGradient(wc.width/2,wc.height*.45,wc.height*.25,wc.width/2,wc.height*.5,Math.max(wc.width,wc.height)*.75);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,.55)');vig.w=wc.width;vig.h=wc.height}wg.fillStyle=vig;wg.fillRect(0,0,wc.width,wc.height)}
     else wg.drawImage(city,ox-wc.width*.02,oy-wc.height*.02,wc.width*1.04,wc.height*1.04);
     if(!envImg||ENVS[env].rain){
       wg.strokeStyle='rgba(180,200,230,.25)';wg.lineWidth=1;wg.beginPath();drops.forEach(d=>{d[1]+=dt*.0006*d[2];if(d[1]>1){d[1]=0;d[0]=Math.random()}const x=d[0]*wc.width,y=d[1]*wc.height;wg.moveTo(x,y);wg.lineTo(x-2,y+14*d[2])});wg.stroke()}}

@@ -210,4 +210,29 @@ html:not(.dark) #v-features .feat.alt{background:linear-gradient(180deg,#E7E3D9,
    value it computed to, not as the var() that produced it, so re-pinning
    --text here would leave every child still painted with the black it
    inherited from the section root. The surface has to restate it. */
-html:not(.dark) #v-features .mock{--bg:#080808;--text:#f3f3f3;--ink-rgb:255,255,255;color:var(--text)}
+
+/* --muted, --faint, --line and --line-2 are all written as rgba(var(--ink-rgb),a)
+   on the section root. A custom property's var()s are substituted where the
+   property is DECLARED, not where it is used, so by the time those four reach
+   a child they are already a fixed colour and re-pinning --ink-rgb below them
+   does nothing at all. That is why the sector pills and the skill subtitles
+   stayed dark on the dark panels after the ink was supposedly flipped back.
+   Each dark surface has to restate the derived four as well. */
+html:not(.dark) #v-features .mock{--bg:#080808;--text:#f3f3f3;--ink-rgb:255,255,255;--muted:rgba(255,255,255,.56);--faint:rgba(255,255,255,.32);--line:rgba(255,255,255,.14);--line-2:rgba(255,255,255,.28);color:var(--text)}
+
+/* ------------------------------------------------------- the two it needed
+   Of the package's four reset lines, *, html and body were right to delete:
+   the portfolio already resets * and owns the page. These two were not.
+   Nothing in the portfolio resets `button` or `a`, so without them every
+   button in this section fell back to the browser's own styling, which is
+   black text on whatever the tile's background happened to be. On the dark
+   device panels that is black on near-black, which is exactly as readable as
+   it sounds.
+
+   :where() is what makes this safe to scope. Writing `#v-features button`
+   would give the reset an id's worth of specificity and it would then beat
+   the class rules that give the dock, the sector pills and the toggles their
+   own backgrounds. :where() contributes nothing, so this lands at exactly the
+   weight the bare `button {}` had in the package it came from. */
+:where(#v-features) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:where(#v-features) a{color:inherit;text-decoration:none}

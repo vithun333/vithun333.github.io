@@ -162,14 +162,24 @@ if(window.initSentient)initSentient($('#app'));   // the interactive sections, w
    async=false restores document order for dynamically inserted scripts, which
    is exactly what this needs and is why it is set on every one of them.   */
 if(c.visor)(function(){
-  ['features.css','visor-base.css','visor.css'].forEach(function(href){
+  /* Two typefaces for the HUD, both OFL. Chakra Petch is squared and
+     technical without tipping into costume sci-fi; JetBrains Mono was drawn
+     for small sizes and has true tabular figures, which matters when almost
+     every line in a HUD is a number that changes. Weights are pinned so this
+     fetches four files and not a family. */
+  var gf=document.createElement('link');gf.rel='stylesheet';
+  gf.href='https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600'+
+          '&family=JetBrains+Mono:wght@300;500;700&display=swap';
+  document.head.appendChild(gf);
+  /* visor-hud.css last: it overrides the package's own OS styling */
+  ['features.css','visor-base.css','visor.css','visor-hud.css'].forEach(function(href){
     var l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l);
   });
   ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js',
    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js',
    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js',
-   'visor-assets.js','visor.js','features.js'].forEach(function(src){
+   'visor-assets.js','visor.js','visor-hud.js','features.js'].forEach(function(src){
     var s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s);
   });
 })();
@@ -202,8 +212,19 @@ if(!COARSE){
   const cur=$('#cur');let x=innerWidth/2,y=innerHeight/2,tx=x,ty=y;
   addEventListener('mousemove',e=>{tx=e.clientX;ty=e.clientY});
   (function l(){x=lerp(x,tx,.19);y=lerp(y,ty,.19);cur.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;requestAnimationFrame(l)})();
-  document.addEventListener('mouseover',e=>{if(e.target.closest('a,button,figure'))cur.classList.add('lg')});
-  document.addEventListener('mouseout',e=>{if(e.target.closest('a,button,figure'))cur.classList.remove('lg')});
+  /* The cursor swells over anything clickable, which is right for a page of
+     prose and images and wrong inside the two Sentient builds: those are a
+     3D model you drag and an OS made almost entirely of buttons, so the blob
+     would be at full size the whole time you were using them and sitting on
+     top of the thing you were aiming at. Inside them it stays a dot.        */
+  const quiet=t=>!!(t.closest&&t.closest('#v-overlay,#v-features'));
+  document.addEventListener('mouseover',e=>{
+    if(quiet(e.target)){cur.classList.remove('lg');return;}
+    if(e.target.closest('a,button,figure'))cur.classList.add('lg');
+  });
+  document.addEventListener('mouseout',e=>{
+    if(quiet(e.target)||e.target.closest('a,button,figure'))cur.classList.remove('lg');
+  });
   $$('.mag').forEach(el=>{
     el.addEventListener('mousemove',e=>{const r=el.getBoundingClientRect();
       el.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.4}px)`;});

@@ -403,9 +403,9 @@ window.WORK_HTML=function(){
    '<section class="ptop">'+
      '<div class="eyebrow rv">Work</div>'+
      '<h1 class="rv rv-d1">Work</h1>'+
-     '<p class="rv rv-d2">Seven projects between 2024 and 2026. Each one says what the problem was and '+
-       'what I personally did about it, so you can judge the contribution and not just the '+
-       'screenshots.</p>'+
+     '<p class="rv rv-d2">Seven projects between 2024 and 2026. Six were briefed and one was not. '+
+       'Each one says what it was for and what I personally did about it, so you can judge the '+
+       'contribution and not just the screenshots.</p>'+
    '</section>'+
    order.map(function(i){
      var c=C[i];

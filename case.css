@@ -40,8 +40,29 @@
 .cv .prose a{color:var(--accent);border-bottom:1px solid currentColor}
 .cv .lead{font-size:clamp(16px,1.3vw,19px);line-height:1.68}
 
+/* A case study with no problem-and-approach grid loses the rule that grid was
+   drawing under the hero, so the prose takes it over rather than floating. */
+.cv .prose.notop{margin-top:0;padding-top:clamp(30px,4vh,50px);border-top:1px solid var(--rule)}
+
 /* gallery */
 .cv .gal{padding:0 var(--pad) clamp(50px,8vh,110px)}
+/* The grid variant, for a case study whose pictures are not the work. Four
+   full-width plates say "look at these"; a pair of columns says "and here is
+   the art", which is the right weight when the thing itself is above them. */
+.cv .gal.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(14px,2vw,26px);align-items:start;padding-top:clamp(40px,6vh,84px)}
+.cv .gal.grid .galhead{grid-column:1/-1;padding-top:clamp(26px,3.4vh,44px);
+  border-top:1px solid var(--rule);margin-bottom:2px}
+.cv .gal.grid .galhead h3{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;
+  font-weight:700;color:var(--muted)}
+.cv .gal.grid figure{margin-bottom:0}
+/* one ratio across four source images of three different shapes, so the pair
+   of columns reads as a set rather than a staircase */
+.cv .gal.grid img{aspect-ratio:3/4;object-fit:cover;object-position:50% 38%}
+@media (max-width:700px){
+  .cv .gal.grid{grid-template-columns:1fr}
+  .cv .gal.grid img{aspect-ratio:4/5}
+}
 .cv .gal figure{margin-bottom:clamp(16px,3vh,34px);overflow:hidden;background:var(--paper-3);position:relative}
 .cv .gal img{width:100%;object-fit:cover;transform:scale(1.06);transition:transform 1.3s var(--ease)}
 .cv .gal figure.in img{transform:scale(1)}

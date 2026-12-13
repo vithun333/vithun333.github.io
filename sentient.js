@@ -37,8 +37,9 @@
 /* Both sections are the shipped packages' own markup, carried across exactly
    as features-section.html and visor-section.html have them. features.js and
    visor.js bind to the ids inside, so nothing here may be renamed. The only
-   edit is the pair of buttons at the end of the features block, which linked
-   to pages that existed on the Sentient site and not here. */
+   edit is the removal of the features block's closing "Try it yourself"
+   panel: it was a call to action pointing at the Visor, which on this page is
+   the next thing you scroll to anyway. The Visor and its OS are untouched. */
 var FEATURES_SECTION=`<main class="view on" id="v-features">
 <section class="page-top ft-intro">
   <div class="wrap">
@@ -232,13 +233,6 @@ var FEATURES_SECTION=`<main class="view on" id="v-features">
   </div>
 </section>
 
-<section class="ft-end">
-  <div class="wrap join">
-    <h2>Try it<br>yourself</h2>
-    <p class="lead">Step inside the Neural Overlay OS the way a citizen of New Manhattan does.</p>
-    <div class="hero-ctas" style="justify-content:center;margin-top:30px"><a href="#vos" class="pill solid">Put on the Visor</a></div>
-  </div>
-</section>
 </main>`;
 
 /* The visor section is the shipped package's own markup, pasted in exactly
@@ -285,7 +279,7 @@ var VISOR_SECTION=`<main class="visor-root" id="v-overlay">
       <div class="vx-ar" id="vxAR"></div>
       <div class="vx-ui" id="vxUI">
         <div class="vx-status">
-          <div class="vx-st-l"><span class="vx-logo">VISOR</span><span class="vx-time" id="vxTime">09:41</span><span class="vx-date" id="vxDate">Tue 24 Nov</span></div>
+          <div class="vx-st-l"><span class="vx-logo">VISOR</span><span class="vx-ser">IL-2 · KAI R.</span></div>
           <div class="vx-st-r">
             <span class="vx-rec" id="vxRec" title="Camera light"><i></i>CAM</span>
             <span class="vx-ico" title="Link">LINK <b>●●●○</b></span>
@@ -293,8 +287,37 @@ var VISOR_SECTION=`<main class="visor-root" id="v-overlay">
             <button class="vx-ccb" id="vxCCb" aria-label="Control centre"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
           </div>
         </div>
+
+        <!-- Hansen's rule for the Iron Man HUD was that every widget had a
+             reason he could write down. These are the instruments that are
+             always on, because a visor that cannot tell you its link, its
+             charge, what its optics are doing and which way you are facing is
+             not reporting anything. The heading tape is the compass. -->
+        <div class="vx-inst" aria-hidden="true">
+          <div class="vx-instr"><span>OPTICS</span><b id="vxOpticR">STANDARD</b></div>
+          <div class="vx-instr"><span>LINK</span><b>6G · −11 dBm</b></div>
+          <div class="vx-instr"><span>CELL</span><b id="vxCell">82%</b></div>
+          <div class="vx-instr"><span>AMBIENT</span><b id="vxLux">14 lx</b></div>
+          <div class="vx-instr"><span>AUDIO</span><b>BONE · 60%</b></div>
+          <div class="vx-att"><i id="vxAttI"></i></div>
+        </div>
+        <div class="vx-tape" aria-hidden="true"><div class="vx-tape-r" id="vxTape"></div><u></u></div>
+
+        <!-- World-locked rather than head-locked: these sit on things in the
+             street, which the AR literature prefers and which is the whole
+             difference between an overlay and a dashboard. -->
+        <div class="vx-tags" id="vxTags" aria-hidden="true">
+          <button class="vx-tag" style="left:62%;top:37%" data-tag="rider"><i></i><em><b>Courier · unlinked</b><span>No chip signature</span></em></button>
+          <button class="vx-tag r" style="left:74.5%;top:19%" data-tag="sign"><i></i><em><b>Sector 4 · Halcyon</b><span>Translating · zh</span></em></button>
+          <button class="vx-tag r" style="left:44%;top:29%" data-tag="stall"><i></i><em><b>Noodle stall</b><span>Open · 4 min walk</span></em></button>
+        </div>
+        <div class="vx-ret" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u></div>
+        <!-- Pushed out of the middle on purpose. The centre of the field is
+             where the street is, and every AR guideline says to leave it
+             alone; it is also where the rider is in this particular frame. -->
         <div class="vx-home" id="vxHome">
-          <div class="vx-clock" id="vxClock">09:41</div>
+          <div class="vx-clock" id="vxClock">09:41</div><span class="vx-time" id="vxTime" hidden>09:41</span>
+          <div class="vx-date" id="vxDate">Tue 24 Nov</div>
           <div class="vx-greet" id="vxGreet">Good morning, Kai</div>
           <div class="vx-widgets">
             <div class="vx-wg glass" data-open="weather"><span class="lbl">New Manhattan</span><b>14°</b><span>Rain at 10:20</span></div>
@@ -305,6 +328,7 @@ var VISOR_SECTION=`<main class="visor-root" id="v-overlay">
         <div class="vx-wins" id="vxWins"></div>
         <div class="vx-toasts" id="vxToasts"></div>
         <div class="vx-cc glass" id="vxCC">
+          <div class="lbl" style="margin-top:0">Systems</div>
           <div class="vx-cc-g">
             <button class="vx-tg on" data-t="link"><b>Link</b><span>Connected</span></button>
             <button class="vx-tg" data-t="focus"><b>Focus</b><span>Off</span></button>
@@ -314,7 +338,7 @@ var VISOR_SECTION=`<main class="visor-root" id="v-overlay">
           <label class="vx-sl"><span>Lens tint</span><input type="range" id="vxTintR" min="0" max="80" value="18"><em id="vxTintV">18%</em></label>
           <label class="vx-sl"><span>Display</span><input type="range" id="vxBriR" min="40" max="100" value="92"><em id="vxBriV">92%</em></label>
           <label class="vx-sl"><span>Volume</span><input type="range" id="vxVolR" min="0" max="100" value="60"><em id="vxVolV">60%</em></label>
-          <div class="lbl">Where are you?</div>
+          <div class="lbl">Optics</div>
           <div class="vx-envs" id="vxEnvs"></div>
         </div>
         <div class="vx-assist glass" id="vxAssist"></div>

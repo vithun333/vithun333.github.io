@@ -1,0 +1,366 @@
+/* ============================================================================
+   Visor OS — HUD redesign
+
+   Loaded after visor.css so it overrides it. The package's logic is untouched;
+   everything here is presentation, plus the few new elements in the markup.
+
+   What the research said, and what each part of it changed.
+
+   KEEP THE MIDDLE EMPTY. Every AR guideline agrees that content fixed to the
+   gaze belongs at the edges, and this particular frame makes the point for
+   them: the rider is dead centre. The clock and the widgets used to sit on top
+   of him. They are now a right-hand column, and the centre carries nothing but
+   a small reticle.
+
+   EVERY WIDGET NEEDS A REASON. Jayse Hansen kept a "HUD Bible" listing why
+   each element of the Iron Man HUD existed, down to the micro text. The left
+   rail is this build's version: optics mode, link, cell, ambient light, audio
+   path, attitude. Five readouts and an instrument, each reporting one real
+   piece of state, none of them decorative.
+
+   PERSISTENT INSTRUMENTS. The Iron Man HUD keeps a fixed set of instruments
+   always visible so the wearer never hunts for them. The left rail and the
+   heading tape never leave, whatever app is open.
+
+   WORLD-LOCKED BEFORE HEAD-LOCKED. Panels that follow the head read as a
+   dashboard someone strapped to your face. The tags sit on things in the
+   street instead, and ride the existing parallax with them.
+
+   ADAPTIVE CONTRAST. Dark backgrounds are the most reliable for legibility,
+   but this street has neon in it. Nothing is set on bare glass: every text
+   cluster carries its own scrim so a sign passing behind it cannot take it.
+
+   PHYSICAL GROUNDING. Hansen designed from gun scopes, lenses and optical
+   equipment rather than from screens. Hence the corner brackets, the tick
+   rulers down the rail, the ranging marks on the reticle.
+
+   Typeface. Two, both OFL.
+     Chakra Petch for the clock and the wordmark: squared and technical
+       without tipping into the novelty sci-fi faces that read as costume.
+     JetBrains Mono for every readout: it was drawn for small sizes and it has
+       proper tabular figures, so a changing number does not jitter the row it
+       sits in. Nearly all of this HUD is changing numbers.
+   The package's pixel face is kept out of the OS: it was charming and it was
+   the least legible thing on the screen.
+   ========================================================================== */
+
+.vx{
+  --hud:#9fe3ff;              /* the instrument colour: cyan, off the neon    */
+  --hud-dim:rgba(159,227,255,.56);
+  --hud-faint:rgba(159,227,255,.26);
+  --hud-warm:#ff5a3c;         /* picked out of the red signs in the street    */
+  --scrim:rgba(4,9,18,.62);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pixel:"Chakra Petch","JetBrains Mono",sans-serif;
+  color:#dff2ff;
+  font-family:var(--mono);
+  font-feature-settings:"tnum" 1,"zero" 1;   /* tabular, slashed zero */
+  letter-spacing:.01em;
+}
+
+/* ------------------------------------------------------------------ lens */
+/* The optics reference: a bracketed aperture rather than a rectangle, with
+   the glass falling off at the edges the way a real wraparound lens does. */
+.vx-lens{
+  background:
+    radial-gradient(118% 108% at 50% 46%,transparent 54%,rgba(30,120,200,.13) 76%,rgba(2,6,14,.88) 100%),
+    linear-gradient(transparent 92%,rgba(2,6,14,.5));
+  box-shadow:inset 0 0 0 1px rgba(159,227,255,.10),inset 0 0 90px rgba(4,12,26,.7);
+}
+.vx-lens::before{
+  left:-14%;right:-14%;top:-44%;height:52%;
+  background:linear-gradient(rgba(20,90,190,.42),rgba(20,90,190,0));opacity:.5;
+}
+/* the four corner brackets, the single most legible "this is an instrument"
+   cue in the whole language and almost free to draw */
+.vx-lens::after{
+  content:"";position:absolute;inset:clamp(12px,2vw,26px);border-radius:3px;
+  background:none;filter:none;height:auto;
+  border:1px solid rgba(159,227,255,.22);
+  -webkit-mask:
+    linear-gradient(#000,#000) left top/26px 1px no-repeat,
+    linear-gradient(#000,#000) left top/1px 26px no-repeat,
+    linear-gradient(#000,#000) right top/26px 1px no-repeat,
+    linear-gradient(#000,#000) right top/1px 26px no-repeat,
+    linear-gradient(#000,#000) left bottom/26px 1px no-repeat,
+    linear-gradient(#000,#000) left bottom/1px 26px no-repeat,
+    linear-gradient(#000,#000) right bottom/26px 1px no-repeat,
+    linear-gradient(#000,#000) right bottom/1px 26px no-repeat;
+          mask:
+    linear-gradient(#000,#000) left top/26px 1px no-repeat,
+    linear-gradient(#000,#000) left top/1px 26px no-repeat,
+    linear-gradient(#000,#000) right top/26px 1px no-repeat,
+    linear-gradient(#000,#000) right top/1px 26px no-repeat,
+    linear-gradient(#000,#000) left bottom/26px 1px no-repeat,
+    linear-gradient(#000,#000) left bottom/1px 26px no-repeat,
+    linear-gradient(#000,#000) right bottom/26px 1px no-repeat,
+    linear-gradient(#000,#000) right bottom/1px 26px no-repeat;
+}
+
+/* ---------------------------------------------------------------- status */
+.vx-status{
+  left:clamp(20px,3.4vw,42px);right:clamp(20px,3.4vw,42px);top:clamp(16px,2.4vh,26px);
+  font-size:10.5px;letter-spacing:.16em;
+}
+.vx-st-l,.vx-st-r{gap:14px}
+.vx-logo{
+  font-family:var(--pixel);font-weight:600;font-size:13px;letter-spacing:.42em;
+  color:var(--hud);text-shadow:0 0 18px rgba(159,227,255,.5);
+}
+.vx-ser{font-size:9.5px;letter-spacing:.2em;color:var(--hud-faint);
+  padding-left:14px;border-left:1px solid rgba(159,227,255,.2)}
+.vx-ico{font-size:9.5px;letter-spacing:.18em;color:var(--hud-dim)}
+.vx-ico b{color:var(--hud);letter-spacing:.1em}
+.vx-rec{font-size:9px;letter-spacing:.2em}
+.vx-rec i{box-shadow:0 0 10px var(--red)}
+.vx-ccb{width:30px;height:30px;border:1px solid rgba(159,227,255,.26);
+  background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.vx-ccb svg{stroke:var(--hud);width:15px;height:15px}
+.vx-ccb:hover{border-color:var(--hud);background:rgba(159,227,255,.14)}
+
+/* ----------------------------------------------------- the heading tape */
+/* A compass, because an overlay that paints directions on a street has to
+   know which way you are pointing and ought to say so. */
+.vx-tape{
+  position:absolute;left:50%;top:clamp(14px,2.2vh,24px);transform:translateX(-50%);
+  width:min(300px,38%);height:22px;overflow:hidden;z-index:3;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);
+          mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);
+}
+.vx-tape-r{display:flex;align-items:flex-end;height:100%;gap:0;white-space:nowrap;
+  will-change:transform}
+.vx-tape-r span{flex:none;width:34px;text-align:center;font-size:8px;letter-spacing:.14em;
+  color:var(--hud-dim);position:relative;padding-bottom:1px}
+.vx-tape-r span::after{content:"";position:absolute;left:50%;bottom:-6px;width:1px;height:5px;
+  background:rgba(159,227,255,.4)}
+.vx-tape-r span.maj{color:var(--hud);font-weight:500}
+.vx-tape-r span.maj::after{height:9px;bottom:-9px;background:var(--hud)}
+.vx-tape u{position:absolute;left:50%;bottom:0;width:0;height:0;transform:translateX(-50%);
+  border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:6px solid var(--hud)}
+
+/* ------------------------------------------------- the persistent rail */
+.vx-inst{
+  position:absolute;left:clamp(20px,3.4vw,42px);top:50%;transform:translateY(-50%);
+  z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:9px;
+  padding-left:11px;border-left:1px solid rgba(159,227,255,.16);
+}
+/* the tick ruler down the rail: optical equipment, not chrome */
+.vx-inst::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+  background:repeating-linear-gradient(180deg,rgba(159,227,255,.34) 0 1px,transparent 1px 9px);
+}
+.vx-instr{display:flex;flex-direction:column;gap:1px;min-width:116px}
+.vx-instr span{font-size:8px;letter-spacing:.24em;color:var(--hud-faint)}
+.vx-instr b{font-size:11.5px;font-weight:500;letter-spacing:.04em;color:var(--hud);
+  text-shadow:0 0 14px rgba(159,227,255,.28)}
+/* attitude: the one instrument that is a picture rather than a number, which
+   is exactly why the Iron Man HUD keeps an artificial horizon down there */
+/* The ground half is an element pinned at the centre of the dial and rotated
+   about that point, so its top edge IS the horizon. Sizing it 200% tall and
+   nudging it up by half instead put that edge outside the dial entirely,
+   which is why the first build of this was a plain grey circle. */
+.vx-att{position:relative;width:46px;height:46px;border-radius:50%;margin-top:6px;
+  border:1px solid rgba(159,227,255,.3);overflow:hidden;background:rgba(4,9,18,.5)}
+.vx-att::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:1px;
+  background:var(--hud);opacity:.9;z-index:2}
+.vx-att::before{content:"";position:absolute;left:50%;top:6px;width:1px;height:5px;
+  margin-left:-.5px;background:rgba(159,227,255,.55);z-index:2}
+.vx-att i{position:absolute;left:-40%;right:-40%;top:50%;height:120%;
+  background:linear-gradient(rgba(159,227,255,.2),rgba(159,227,255,.02));
+  border-top:1px solid rgba(159,227,255,.6);transform-origin:50% 0;will-change:transform}
+
+/* ------------------------------------------------- clock, off to the side */
+/* Dark backgrounds are the reliable ones, but this street has neon in it and
+   the brightest sign in the frame sits exactly where the clock does. The
+   column carries its own fall-off so a passing sign can never take it. */
+.vx-home{
+  left:auto;right:clamp(20px,3.4vw,42px);top:clamp(72px,13%,124px);
+  width:min(320px,40%);text-align:right;
+}
+.vx-home::before{
+  content:"";position:absolute;right:calc(-1 * clamp(20px,3.4vw,42px));
+  top:-14%;bottom:-16%;left:-28%;z-index:-1;pointer-events:none;
+  background:linear-gradient(270deg,rgba(4,9,18,.72),rgba(4,9,18,.42) 55%,transparent);
+}
+.vx-clock{
+  font-family:var(--pixel);font-weight:500;font-size:clamp(44px,6.2vw,86px);
+  line-height:.86;letter-spacing:-.01em;
+  text-shadow:0 0 44px rgba(90,190,255,.4);
+}
+.vx-date{display:block;margin-top:9px;font-size:9.5px;letter-spacing:.26em;
+  text-transform:uppercase;color:var(--hud-dim)}
+.vx-greet{margin-top:5px;font-size:12px;letter-spacing:.02em;color:rgba(223,242,255,.62)}
+.vx-widgets{flex-direction:column;align-items:flex-end;gap:8px;margin-top:22px;padding:0}
+
+/* The widgets stop being cards and become readouts with a rule down one side:
+   a card says "app", a rule says "instrument", and this is a visor. */
+.vx-wg{
+  min-width:0;width:100%;align-items:flex-end;text-align:right;
+  padding:9px 13px 9px 15px;border-radius:3px;
+  background:var(--scrim);border:none;box-shadow:none;
+  border-right:2px solid rgba(159,227,255,.34);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:border-color .25s,background .25s,transform .25s;
+}
+.vx-wg:hover{transform:translateX(-4px);border-right-color:var(--hud);
+  background:rgba(10,26,46,.72)}
+.vx-wg .lbl{font-size:8px;letter-spacing:.24em;color:var(--hud-faint)}
+.vx-wg b{font-size:15px;font-weight:500;letter-spacing:0}
+.vx-wg span:last-child{font-size:10.5px;color:rgba(223,242,255,.6)}
+
+/* ------------------------------------------------------- the street tags */
+.vx-tags{position:absolute;inset:0;z-index:3}
+/* The marker is the anchor and nothing may move it. Laying the tag out as a
+   flex row did exactly that: translate(-50%) halves the width of the WHOLE
+   row, so opening a label slid the diamond off the thing it was pointing at.
+   The tag is now a 13px square at the target with the label hung off it. */
+.vx-tag{
+  position:absolute;transform:translate(-50%,-50%);display:block;
+  width:13px;height:13px;background:none;border:0;padding:0;cursor:pointer;
+}
+.vx-tag i{
+  position:absolute;inset:0;border:1px solid var(--hud);
+  transform:rotate(45deg);background:rgba(159,227,255,.14);
+}
+.vx-tag i::after{
+  content:"";position:absolute;inset:-7px;border:1px solid rgba(159,227,255,.4);
+  animation:vxLock 3.2s ease-out infinite;
+}
+@keyframes vxLock{0%{transform:scale(1.5) rotate(0);opacity:0}
+  40%{opacity:.85}100%{transform:scale(.85) rotate(0);opacity:0}}
+/* the leader line and the label: closed by default, opened by the lock */
+.vx-tag em{
+  position:absolute;left:22px;top:50%;transform:translateY(-50%);
+  font-style:normal;display:grid;overflow:hidden;white-space:nowrap;
+  max-width:0;opacity:0;padding:0;
+  background:var(--scrim);border-left:1px solid rgba(159,227,255,.4);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:max-width .5s cubic-bezier(.16,1,.3,1),opacity .3s,padding .5s;
+}
+.vx-tag.r em{left:auto;right:22px;border-left:0;
+  border-right:1px solid rgba(159,227,255,.4);text-align:right}
+.vx-tag em b{font-size:11px;font-weight:500;color:var(--hud);letter-spacing:.03em}
+.vx-tag em span{font-size:9px;letter-spacing:.14em;color:rgba(223,242,255,.6)}
+.vx-tag.on em,.vx-tag:hover em,.vx-tag:focus-visible em{
+  max-width:220px;opacity:1;padding:6px 11px}
+.vx-tag:focus-visible{outline:1px solid var(--hud);outline-offset:6px}
+
+/* ------------------------------------------------------------- reticle */
+/* Small, and it stays small. It marks where the optics are measuring from;
+   it is not a gunsight and should not pretend to be one. */
+.vx-ret{position:absolute;left:50%;top:50%;width:54px;height:54px;
+  transform:translate(-50%,-50%);z-index:2;pointer-events:none;opacity:.5}
+.vx-ret i{position:absolute;width:9px;height:9px;border:1px solid var(--hud)}
+.vx-ret i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}
+.vx-ret i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.vx-ret i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}
+.vx-ret i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.vx-ret u{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;
+  border-radius:50%;background:var(--hud);box-shadow:0 0 10px var(--hud);
+  animation:vxBreathe 3.4s ease-in-out infinite}
+@keyframes vxBreathe{50%{opacity:.35;transform:scale(1.7)}}
+.vx.busy .vx-ret,.vx.nav .vx-ret{opacity:0;transition:opacity .4s}
+
+/* ------------------------------------------------------- voice and dock */
+.vx-voice{
+  height:42px;width:min(520px,54%);border-radius:3px;background:var(--scrim);
+  border:1px solid rgba(159,227,255,.2);box-shadow:none;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.vx-voice::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--hud);opacity:.5}
+.vx-voice input{font:11.5px/1 var(--mono);letter-spacing:.04em;color:#dff2ff}
+.vx-voice input::placeholder{color:rgba(159,227,255,.42);letter-spacing:.06em}
+.vx-voice.listen{border-color:var(--hud);box-shadow:0 0 30px rgba(159,227,255,.18)}
+.vx-mic{width:30px;height:30px;border-radius:3px;background:rgba(159,227,255,.16)}
+.vx-mic i{background:var(--hud)}
+
+.vx-dock{gap:4px;padding:6px;border-radius:4px;background:var(--scrim);
+  border:1px solid rgba(159,227,255,.16);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none}
+.vx-app{width:44px;height:44px;border-radius:3px;background:transparent;
+  border:1px solid transparent;transition:transform .22s,background .22s,border-color .22s}
+.vx-app svg{width:20px;height:20px;stroke:var(--hud-dim);transition:stroke .22s}
+.vx-app:hover{transform:translateY(-4px);background:rgba(159,227,255,.12);
+  border-color:rgba(159,227,255,.35)}
+.vx-app:hover svg{stroke:var(--hud)}
+.vx-app.open{background:rgba(159,227,255,.14);border-color:rgba(159,227,255,.45)}
+.vx-app.open svg{stroke:var(--hud)}
+.vx-app.open::after{bottom:2px;width:12px;height:1px;margin-left:-6px;border-radius:0;
+  background:var(--hud);box-shadow:0 0 8px var(--hud)}
+.vx-app em{bottom:54px;border-radius:2px;background:var(--scrim);
+  border:1px solid rgba(159,227,255,.22);color:var(--hud);font-size:9px;letter-spacing:.2em}
+.vx-app .bdg{border-radius:2px;width:15px;height:15px;font:500 9px/15px var(--mono);
+  box-shadow:0 0 10px rgba(226,35,26,.6)}
+
+/* ----------------------------------------------------- control centre */
+.vx-cc{border-radius:4px;background:var(--scrim);border:1px solid rgba(159,227,255,.2);
+  box-shadow:0 30px 80px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(20px) saturate(1.2);backdrop-filter:blur(20px) saturate(1.2);
+  width:330px}
+.vx-tg{border-radius:3px;background:rgba(159,227,255,.07);
+  border:1px solid rgba(159,227,255,.14);font-size:11px}
+.vx-tg b{font-size:11.5px}
+.vx-tg span{font-size:9.5px;letter-spacing:.1em;color:var(--hud-faint)}
+.vx-tg.on{background:var(--hud);color:#04121e;border-color:var(--hud)}
+.vx-tg.on span{color:rgba(4,18,30,.72)}
+.vx-sl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--hud-dim)}
+.vx-sl em{color:var(--hud);font-size:10.5px;letter-spacing:.04em;text-transform:none}
+.vx-sl input{height:18px;border-radius:2px;background:rgba(159,227,255,.14)}
+.vx-sl input::-webkit-slider-thumb{width:12px;height:18px;border-radius:2px;background:var(--hud)}
+.vx-sl input::-moz-range-thumb{width:12px;height:18px;border-radius:2px;background:var(--hud);border:0}
+.vx-cc .lbl{color:var(--hud-faint);font-size:8.5px;letter-spacing:.24em}
+
+/* the optics picker that replaced the place picker */
+.vx-envs{grid-template-columns:1fr 1fr;gap:5px}
+.vx-envs button{
+  aspect-ratio:auto;flex-direction:column;align-items:flex-start;gap:1px;
+  padding:8px 10px;border-radius:3px;border:1px solid rgba(159,227,255,.16);
+  background:rgba(159,227,255,.06);text-shadow:none;text-transform:none;
+  letter-spacing:0;transition:.2s}
+.vx-envs button b{font-size:11px;font-weight:500;letter-spacing:.02em;color:#dff2ff}
+.vx-envs button span{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--hud-faint)}
+.vx-envs button:hover{border-color:rgba(159,227,255,.45)}
+.vx-envs button.on{background:var(--hud);border-color:var(--hud)}
+.vx-envs button.on b{color:#04121e}
+.vx-envs button.on span{color:rgba(4,18,30,.7)}
+
+/* --------------------------------------------------------------- boot */
+.vx-boot-logo{font-family:var(--pixel);font-weight:600;letter-spacing:.5em;color:var(--hud)}
+.vx-boot-s{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--hud-dim)}
+.vx-boot-bar i{background:var(--hud)}
+
+/* ------------------------------------------------------- the optics tell */
+/* Each mode leaves its own mark on the furniture, so the HUD agrees with what
+   the sensor is doing instead of just the picture changing underneath it. */
+.vx[data-optic="ther"]{--hud:#ffb45a;--hud-dim:rgba(255,180,90,.6);--hud-faint:rgba(255,180,90,.3)}
+.vx[data-optic="dpth"]{--hud:#8fb4ff;--hud-dim:rgba(143,180,255,.6);--hud-faint:rgba(143,180,255,.3)}
+.vx[data-optic="lowl"]{--hud:#8effc0;--hud-dim:rgba(142,255,192,.6);--hud-faint:rgba(142,255,192,.3)}
+
+/* --------------------------------------------------------------- narrow */
+@media(max-width:820px){
+  .vx-inst,.vx-tape{display:none}          /* no room; the status bar carries it */
+  .vx-home{left:clamp(16px,4vw,24px);right:clamp(16px,4vw,24px);width:auto;text-align:left;top:11%}
+  .vx-widgets{align-items:flex-start;margin-top:16px}
+  .vx-wg{width:min(300px,82%)}
+  .vx-wg{text-align:left;align-items:flex-start;border-right:0;
+    border-left:2px solid rgba(159,227,255,.34)}
+  .vx-wg:hover{transform:translateX(4px)}
+  .vx-clock{font-size:clamp(40px,13vw,64px)}
+  .vx-tag em{display:none}
+  .vx-ret{width:40px;height:40px}
+  .vx-cc{width:auto}
+  /* the dock scrolls on a phone; it should not show a scrollbar to do it */
+  .vx-dock{scrollbar-width:none}
+  .vx-dock::-webkit-scrollbar{display:none}
+  .vx-voice{width:min(520px,calc(100% - 40px))}
+  .vx-envs{grid-template-columns:1fr 1fr}
+}
+
+/* Someone who asked for less motion keeps every readout and loses the idling:
+   the target locks, the breathing dot and the swinging horizon. */
+@media (prefers-reduced-motion:reduce){
+  html:not(.motion-full) .vx-tag i::after,
+  html:not(.motion-full) .vx-ret u{animation:none}
+  html:not(.motion-full) .vx-att i{transition:none}
+}
