@@ -21,40 +21,60 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
   const G=new THREE.Group();scene.add(G);
   const RAD=1;           /* SPANX, the wrap, is set with the glass below */
   const bend=(geo,r)=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=x/r;p.setXYZ(i,Math.sin(a)*(r+z),y,Math.cos(a)*(r+z))}geo.computeVertexNormals();return geo};
-  /* ------------------------------------------------------------------ glass
-     The lens was an ExtrudeGeometry bent afterwards. ExtrudeGeometry caps a
-     shape by ear-clipping its outline, which makes a handful of very long
-     triangles spanning the whole face; bending the vertices afterwards leaves
-     each of those triangles a flat chord across what should be a curved
-     surface. That is the hard triangular faceting across the front of the
-     glass, and no amount of smoothing the outline could fix it, because the
-     outline was never the problem.
+  /* ------------------------------------------------------------- the frame
+     One surface, ear to ear.
 
-     So the glass is built as a parametric shell instead: an even grid over
-     the surface, which curves in BOTH directions. Horizontally it wraps
-     around the head on RAD. Vertically it bows on VBOW, so the top and bottom
-     edges fall away from the face like a real visor rather than standing off
-     it as a flat band. A flat band is also the thing that would be impossible
-     to wear: it only touches at the brow.                                   */
-  const VBOW=.62;                      // radius of the vertical curve
-  const SPANX=1.18;                    // half-angle of the wrap
+     Before this it was three pieces: a lens that stopped dead, a hinge block,
+     and a temple that started again a little further out. That is where the
+     diagonal cut came from. The lens shell ended in a blunt vertical face,
+     and from above you were looking straight at it, with the temple stepping
+     out past it. No amount of smoothing either piece fixes a seam between
+     them, because the seam IS the join.
+
+     So the frame is now a single swept shell running from the left ear,
+     around the front, to the right ear. One cross-section travels the whole
+     way and changes as it goes: tall and thin through the glass, short and
+     deep along the temples, rolled closed at both tips. There is no joint to
+     cut, because there is no joint.                                        */
+  const VBOW=.62;        // radius of the vertical bow in the glass
+  const SPANX=1.18;      // wrap angle where the glass gives way to the temple
+  const SG=.60;          // |s| along the frame at that handover
+  const AEND=2.0;        // total sweep at the ear
+  const REND=.98;        // radius at the ear: the temples tuck in slightly
+  const TIP=.045;        // how much of each tip rolls closed
   const L=RAD*SPANX*2;
 
-  /* top and bottom edge of the glass, as a function of the wrap */
   const yTop=t=>.2-.05*t*t;
   const NW=.52,NH=.15;
   const yBot=(t,nx)=>-.2+.08*t*t+(nx<NW?NH*.5*(1+Math.cos(Math.PI*nx/NW)):0);
-  /* how far out the surface sits at a given height: the vertical bow */
   const bow=y=>Math.sqrt(Math.max(0,VBOW*VBOW-y*y))-VBOW;
-  function lensPt(u,v,off){
-    const a=(u*2-1)*SPANX, t=Math.abs(u*2-1), nx=t*(L/2);
-    const y=yBot(t,nx)+(yTop(t)-yBot(t,nx))*v;
-    const r=RAD+bow(y)+(off||0);
-    return [Math.sin(a)*r,y,Math.cos(a)*r];
+  const smooth=p=>p*p*(3-2*p);
+
+  /* the cross-section at a point s in [-1,1] along the frame */
+  function station(s){
+    const as=Math.min(1,Math.abs(s)),sgn=s<0?-1:1;
+    let a,rr,glass;
+    if(as<=SG){a=(s/SG)*SPANX;rr=RAD;glass=1;}
+    else{const e=smooth((as-SG)/(1-SG));
+      a=sgn*(SPANX+(AEND-SPANX)*e);rr=RAD+(REND-RAD)*e;glass=1-e;}
+    const t=Math.min(1,as/SG),nx=t*(L/2);
+    const yt=yTop(t),yb=yBot(t,nx);
+    let yc=(yt+yb)/2,hh=(yt-yb)/2;
+    if(as>SG){const e=smooth((as-SG)/(1-SG));
+      hh=hh*(1-e)+.038*e; yc=yc*(1-e)+(-.035)*e;}
+    /* both tips roll over instead of being cut off square */
+    const u=(s+1)/2,k=Math.min(Math.min(u,1-u)/TIP,1);
+    const kt=k>=1?1:Math.sin(k*Math.PI/2);
+    return {a,rr,yc,hh:hh*(.62+.38*kt),th:(.03*glass+.026*(1-glass))*kt,glass};
+  }
+  function framePt(u,v,off){
+    const st=station(u*2-1);
+    const y=st.yc-st.hh+2*st.hh*v;
+    const r=st.rr+bow(y)*st.glass+(off||0)*(st.th/.03);
+    return [Math.sin(st.a)*r,y,Math.cos(st.a)*r];
   }
 
-  /* A shell: two offset copies of a surface, stitched round the rim. Normals
-     come from the surface itself, so the thickness follows the curve. */
+  /* A shell: two offset copies of a surface, stitched round the rim. */
   function shell(fn,nu,nv,th){
     const g=new THREE.BufferGeometry(),pos=[],idx=[];
     const P=(u,v,o)=>fn(Math.min(1,Math.max(0,u)),Math.min(1,Math.max(0,v)),o);
@@ -63,79 +83,76 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
     const W=nu+1,SZ=W*(nv+1);
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
       const a=j*W+i,b=a+1,c=a+W,d=c+1;
-      idx.push(a,c,b, b,c,d);                       // outer
-      idx.push(SZ+a,SZ+b,SZ+c, SZ+b,SZ+d,SZ+c);     // inner, wound the other way
+      idx.push(a,c,b, b,c,d);
+      idx.push(SZ+a,SZ+b,SZ+c, SZ+b,SZ+d,SZ+c);
     }
     const seam=(ia,ib)=>{idx.push(ia,ib,SZ+ia, ib,SZ+ib,SZ+ia);};
-    for(let i=0;i<nu;i++){seam(i+1,i);seam(nv*W+i,nv*W+i+1);}   // bottom, top
+    for(let i=0;i<nu;i++){seam(i+1,i);seam(nv*W+i,nv*W+i+1);}
     for(let j=0;j<nv;j++){seam(j*W,(j+1)*W);seam((j+1)*W+nu,j*W+nu);}
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setIndex(idx);g.computeVertexNormals();return g;
   }
 
-  const lensG=shell(lensPt,150,20,.03);
   const lensM=new THREE.MeshPhysicalMaterial({color:0x0a5cff,metalness:0,roughness:.03,transmission:.5,transparent:true,opacity:1,clearcoat:1,clearcoatRoughness:.02,reflectivity:.55,envMapIntensity:1.1,side:THREE.DoubleSide});
-  const lens=new THREE.Mesh(lensG,lensM);G.add(lens);
+  const lens=new THREE.Mesh(shell(framePt,300,18,.03),lensM);G.add(lens);
 
-  /* the brow: the same surface, a sliver above the top edge, so it follows
-     the double curve instead of cutting across it */
+  /* the brow: the same surface again, a sliver above the top edge, and only
+     across the glass, so it stops before the temples rather than cutting
+     across them */
   const bandM=new THREE.MeshPhysicalMaterial({color:0x0b4fd4,metalness:0,roughness:.4,clearcoat:.5,clearcoatRoughness:.2,envMapIntensity:.45,normalMap:nmap('grain',[6,1]),normalScale:new THREE.Vector2(.35,.35)});
   G.add(new THREE.Mesh(shell((u,v,o)=>{
-    const a=(u*2-1)*SPANX,t=Math.abs(u*2-1);
-    const y=yTop(t)-.028+.044*v;
-    const r=RAD+bow(y)+(o||0);
-    return [Math.sin(a)*r,y,Math.cos(a)*r];
-  },150,2,.045),bandM));
+    const s=(u*2-1)*SG*.985,st=station(s);
+    const y=st.yc+st.hh-.03+.042*v;
+    const r=st.rr+bow(y)*st.glass+(o||0);
+    return [Math.sin(st.a)*r,y,Math.cos(st.a)*r];
+  },240,2,.044),bandM));
 
-  // dark hardware
-  /* same glass as the lens, less transmissive so a temple reads as something
-     that could hold a hinge */
+  /* dark hardware */
+  const darkM=new THREE.MeshPhysicalMaterial({color:0x15171b,metalness:0,roughness:.6,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.3,normalMap:nmap('grain',[2,2]),normalScale:new THREE.Vector2(.6,.6)});
+  const greyM=new THREE.MeshStandardMaterial({color:0x9aa1ad,metalness:1,roughness:.3,envMapIntensity:.8,normalMap:nmap('brush',[1,3]),normalScale:new THREE.Vector2(.25,.25)});
+  /* the ear hardware is cut from the same glass as the frame: it is the part
+     that holds the thing on your head, so it belongs to the eyewear rather
+     than to the electronics */
   const stemM=new THREE.MeshPhysicalMaterial({color:0x0a5cff,metalness:0,roughness:.06,
     transmission:.26,transparent:true,opacity:1,clearcoat:1,clearcoatRoughness:.04,
     reflectivity:.5,envMapIntensity:1.0,side:THREE.DoubleSide});
-  const darkM=new THREE.MeshPhysicalMaterial({color:0x15171b,metalness:0,roughness:.6,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.3,normalMap:nmap('grain',[2,2]),normalScale:new THREE.Vector2(.6,.6)}),greyM=new THREE.MeshStandardMaterial({color:0x9aa1ad,metalness:1,roughness:.3,envMapIntensity:.8,normalMap:nmap('brush',[1,3]),normalScale:new THREE.Vector2(.25,.25)});
   const RB=THREE.RoundedBoxGeometry?(w,h,d,r)=>new THREE.RoundedBoxGeometry(w,h,d,3,r):(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+
+  /* The clasps hang off the tips of the frame rather than off a hinge block
+     bolted to the lens. Each one is placed at the tip and turned to follow
+     the direction the frame is travelling when it gets there, so the speaker
+     and the hook carry on the line of the temple instead of meeting it at an
+     angle. hinges is kept because the Frame panel aims the camera at it. */
   const hinges=[],arms=[],clasps=[];
-  [-1,1].forEach(sd=>{const a=SPANX*sd,hx=Math.sin(a)*(RAD+bow(0)+.015),hz=Math.cos(a)*(RAD+bow(0)+.015);
-    const arm=new THREE.Group();arm.position.set(hx,0,hz);arm.rotation.y=sd*0.05;G.add(arm);arms.push(arm);
-    const h=new THREE.Mesh(RB(.07,.2,.16,.025),darkM);h.position.set(sd*.01,0,-.04);arm.add(h);hinges.push(h);
-    const scr=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.075,16),greyM);scr.rotation.z=Math.PI/2;scr.position.set(sd*.01,.05,-.04);arm.add(scr);
-    /* The temple is built from the same shell as the glass, starting at the
-       cross-section the glass actually ends on, so it reads as the lens
-       carrying on rather than a separate strap bolted to a hinge. It keeps
-       the glass's height for the first part of its run, then tapers and
-       tucks inward toward the ear the way a real temple does. */
-    const SL=.9,hhA=.132,hhB=.034;          // half-height at the glass, at the ear
-    const stemG=shell((u,v,o)=>{
-      const e=u*u*(3-2*u);                  // smoothstep along the length
-      const hh=hhA+(hhB-hhA)*e;
-      const cy=.015-.012*e;                 // drop slightly toward the ear
-      const th=.034+(.026-.034)*e;
-      return [sd*(.014+.05*e*e)+(o||0)*(th/.03),
-              cy+(v*2-1)*hh,
-              -SL*u];
-    },40,10,.03);
-    const strap=new THREE.Mesh(stemG,stemM);arm.add(strap);
-    // ear clasp
-    const cl=new THREE.Group();cl.position.set(sd*-.01,-.02,-.78);arm.add(cl);clasps.push(cl);
+  function tipFrame(sd){
+    const e=.004,P=u=>{const st=station(sd*u);
+      return new THREE.Vector3(Math.sin(st.a)*st.rr,st.yc,Math.cos(st.a)*st.rr);};
+    const at=P(1),back=P(1-e);
+    const t=at.clone().sub(back).normalize();      // direction of travel at the tip
+    return {at,yaw:Math.atan2(-t.x,-t.z)};
+  }
+  [-1,1].forEach(sd=>{
+    const tf=tipFrame(sd);
+    const arm=new THREE.Group();
+    arm.position.copy(tf.at);arm.rotation.y=tf.yaw;
+    arm.userData.baseY=tf.yaw;arm.userData.sd=sd;
+    G.add(arm);arms.push(arm);
+    /* a slim collar where the frame becomes hardware, standing in for the
+       hinge the Frame panel talks about */
+    const h=new THREE.Mesh(RB(.055,.1,.07,.02),darkM);h.position.set(0,-.028,.01);arm.add(h);hinges.push(h);
+
+    const cl=new THREE.Group();cl.position.set(0,-.02,-.055);arm.add(cl);clasps.push(cl);
     const pod=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.06,40),darkM);pod.rotation.z=Math.PI/2;pod.position.set(sd*-.035,-.04,.04);cl.add(pod);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,10,40),greyM);ring.rotation.y=Math.PI/2;ring.position.set(sd*-.068,-.04,.04);cl.add(ring);
     const grille=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.01,40),new THREE.MeshStandardMaterial({color:0x1a1c21,metalness:.6,roughness:.55,envMapIntensity:.8,normalMap:nmap('mesh',[3,3]),normalScale:new THREE.Vector2(1.4,1.4)}));grille.rotation.z=Math.PI/2;grille.position.set(sd*-.066,-.04,.04);cl.add(grille);
-    /* The hook used to stop at 189 degrees and, worse, it was centred well
-       behind the speaker pod, so it was a half loop sitting behind the ear
-       rather than a hook around it. It now sweeps 333 degrees on a radius
-       that clears the ear all the way round, and the loop is centred on the
-       pod so the ear sits inside it. The opening is rotated to face forward,
-       where the temple arm arrives. The tube is thinned so the extra length
-       does not read as a bracelet. */
+    /* the hook loops right round the ear, centred on the speaker, with its
+       opening facing forward where the temple arrives */
     const hook=new THREE.Mesh(new THREE.TorusGeometry(.2,.021,12,56,Math.PI*1.85),stemM);hook.rotation.set(0,Math.PI/2,Math.PI*.75);hook.position.set(0,-.05,.04);cl.add(hook);hook.userData.part='fit';
-    /* The hook and its end-piece are cut from the glass too: they are the
-       part that holds the thing on your head, so they belong to the eyewear
-       rather than to the electronics. */
     const tip=new THREE.Mesh(new THREE.SphereGeometry(.026,16,12),stemM);tip.position.set(0,.14,.102);cl.add(tip);tip.userData.part='fit';
-    const mics=[];for(let k=0;k<3;k++){const an=Math.PI*.15+k*.42;const m=new THREE.Mesh(new THREE.SphereGeometry(.01,10,8),new THREE.MeshBasicMaterial({color:0x3a3f48}));m.position.set(sd*.0,-.04+Math.cos(an)*.115,.04+Math.sin(an)*.115);cl.add(m);mics.push(m)}
-    cl.userData={pod,mics,sd};
+    const mics=[];for(let k=0;k<3;k++){const an=Math.PI*.15+k*.42;const m=new THREE.Mesh(new THREE.SphereGeometry(.01,10,8),new THREE.MeshBasicMaterial({color:0x3a3f48}));m.position.set(0,-.04+Math.cos(an)*.115,.04+Math.sin(an)*.115);cl.add(m);mics.push(m)}
+    cl.userData={pod,mics,sd,baseZ:-.055};
   });
+
   // camera over the bridge
   const camG=new THREE.Group();const ca=0;camG.position.set(Math.sin(ca)*(RAD+.03),.135,Math.cos(ca)*(RAD+.03));G.add(camG);
   const housing=new THREE.Mesh(RB(.17,.07,.05,.02),darkM);camG.add(housing);
@@ -237,7 +254,7 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
     rot.y+=(goal.y-rot.y)*Math.min(1,dt*.01);rot.x+=(goal.x-rot.x)*Math.min(1,dt*.01);
     G.rotation.y=rot.y;G.rotation.x=rot.x;G.position.y=Math.sin(T*.9)*.012;
     dist+=(distG-dist)*f;explode+=(explodeG-explode)*f;
-    arms.forEach((a,q)=>{const sd=q?1:-1;a.rotation.y=sd*(.05+explode*.22)});clasps.forEach(c=>{const sd=c.userData.sd;c.position.x=sd*(-.01+explode*.12);c.position.z=-.78-explode*.12;c.rotation.x=explode*-.25});
+    arms.forEach(a=>{a.rotation.y=a.userData.baseY+a.userData.sd*explode*.22;});clasps.forEach(c=>{const sd=c.userData.sd;c.position.x=sd*explode*.12;c.position.z=c.userData.baseZ-explode*.12;c.rotation.x=explode*-.25});
     G.updateMatrixWorld(true);
     // look at the selected part
     if(sel)tgtG.copy(PARTS[sel].a()).multiplyScalar(.85);else tgtG.set(0,-.02,0);tgt.lerp(tgtG,f);
