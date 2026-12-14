@@ -44,9 +44,14 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
   const TIP=.045;        // how much of each tip rolls closed
   const L=RAD*SPANX*2;
 
-  const yTop=t=>.2-.05*t*t;
-  const NW=.52,NH=.15;
-  const yBot=(t,nx)=>-.2+.08*t*t+(nx<NW?NH*.5*(1+Math.cos(Math.PI*nx/NW)):0);
+  /* The glass was reading short: 0.40 tall at the bridge before the nose
+     relief took a chunk out of it, which is a strip rather than a visor. It
+     is now 0.50, and because the vertical bow is computed from y the deeper
+     section also wraps further down the cheekbone instead of standing off
+     the face. The nose relief grew with it so the bridge still clears. */
+  const yTop=t=>.25-.062*t*t;
+  const NW=.54,NH=.18;
+  const yBot=(t,nx)=>-.25+.10*t*t+(nx<NW?NH*.5*(1+Math.cos(Math.PI*nx/NW)):0);
   const bow=y=>Math.sqrt(Math.max(0,VBOW*VBOW-y*y))-VBOW;
   const smooth=p=>p*p*(3-2*p);
 
@@ -154,15 +159,32 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
   });
 
   // camera over the bridge
-  const camG=new THREE.Group();const ca=0;camG.position.set(Math.sin(ca)*(RAD+.03),.135,Math.cos(ca)*(RAD+.03));G.add(camG);
-  const housing=new THREE.Mesh(RB(.17,.07,.05,.02),darkM);camG.add(housing);
-  const glass=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.02,24),new THREE.MeshPhysicalMaterial({color:0x05070a,metalness:.2,roughness:.05,clearcoat:1}));glass.rotation.x=Math.PI/2;glass.position.set(-.035,0,.026);camG.add(glass);
-  const camRing=new THREE.Mesh(new THREE.TorusGeometry(.026,.005,8,24),new THREE.MeshBasicMaterial({color:0x6fb4ff}));camRing.position.set(-.035,0,.035);camG.add(camRing);
+  const camG=new THREE.Group();const ca=0;camG.position.set(Math.sin(ca)*(RAD+bow(.185)+.028),.185,Math.cos(ca)*(RAD+bow(.185)+.028));G.add(camG);
+  /* One bar across the bridge: optics on the left, compute on the right.
+     A visor that reads signs, translates them and anchors a route has to do
+     that work somewhere, and on a device with no phone to lean on the silicon
+     has to be visible on the product. It sits here because this is the only
+     part of the frame thick enough to take it and the only part with airflow
+     across it. */
+  const housing=new THREE.Mesh(RB(.3,.072,.052,.02),darkM);camG.add(housing);
+  const procM=new THREE.MeshStandardMaterial({color:0x23262c,metalness:.55,roughness:.4,envMapIntensity:.7});
+  const dieM=new THREE.MeshStandardMaterial({color:0x79838f,metalness:1,roughness:.2,envMapIntensity:1.2});
+  const procParts=[];
+  const die=new THREE.Mesh(RB(.05,.04,.008,.002),dieM);die.position.set(.072,0,.028);camG.add(die);procParts.push(die);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(.03,.022,.002),new THREE.MeshStandardMaterial({color:0x0f1115,metalness:.3,roughness:.6}));
+  lid.position.set(.072,0,.033);camG.add(lid);procParts.push(lid);
+  /* the fins: the one piece of industrial design that says this thing gets hot */
+  for(let i=0;i<6;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.0045,.028,.038),procM);
+    f.position.set(.038+i*.0145,.05,.004);camG.add(f);procParts.push(f);}
+  const pwr=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.004,12),new THREE.MeshBasicMaterial({color:0x6fb4ff}));
+  pwr.rotation.x=Math.PI/2;pwr.position.set(.122,0,.028);camG.add(pwr);procParts.push(pwr);
+  const glass=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.02,24),new THREE.MeshPhysicalMaterial({color:0x05070a,metalness:.2,roughness:.05,clearcoat:1}));glass.rotation.x=Math.PI/2;glass.position.set(-.095,0,.027);camG.add(glass);
+  const camRing=new THREE.Mesh(new THREE.TorusGeometry(.026,.005,8,24),new THREE.MeshBasicMaterial({color:0x6fb4ff}));camRing.position.set(-.095,0,.036);camG.add(camRing);
   const tof=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.02,16),new THREE.MeshPhysicalMaterial({color:0x2a0a0a,roughness:.1}));tof.rotation.x=Math.PI/2;tof.position.set(.02,0,.026);camG.add(tof);
   const led=new THREE.Mesh(new THREE.SphereGeometry(.008,10,8),new THREE.MeshBasicMaterial({color:0x331010}));led.position.set(.055,0,.028);camG.add(led);
   // scan cone from the camera
   const coneM=new THREE.MeshBasicMaterial({color:0x6fb4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,40,1,true),coneM);cone.rotation.x=-Math.PI/2;cone.position.set(-.035,0,1.12);camG.add(cone);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,40,1,true),coneM);cone.rotation.x=-Math.PI/2;cone.position.set(-.095,0,1.12);camG.add(cone);
   // in-lens display (wearer's right eye), drawn on a canvas
   const dc=document.createElement('canvas');dc.width=512;dc.height=256;const dg=dc.getContext('2d');const dTex=new THREE.CanvasTexture(dc);
   /* the HUD plane is painted on the inside of the glass, so it has to carry
@@ -185,6 +207,7 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
   /* ---- tag parts for picking ---- */
   lens.userData.part='screen';disp.userData.part='screen';cone.userData.skip=1;
   camG.traverse(o=>{if(o.isMesh&&!o.userData.skip)o.userData.part='camera'});
+  procParts.forEach(o=>{o.userData.part='compute';});
   clasps.forEach(c=>c.traverse(o=>{if(o.isMesh&&!o.userData.part)o.userData.part='audio'}));
   rips.forEach(o=>o.r.userData.skip=1);
   G.traverse(o=>{if(o.isMesh&&!o.userData.part&&!o.userData.skip)o.userData.part='frame'});
@@ -195,13 +218,15 @@ const POV={kick(){}};             /* filled in below; POV.kick() wakes the 3D lo
   const PARTS={
     screen:{n:'02',k:'Screen',h:'Light on the glass',p:'A waveguide inside the blue lens paints the overlay straight onto your view. It covers the centre of your vision, not all of it, and the tint darkens on its own in daylight.',s:[['52°','Field of view'],['3,000','Nits peak'],['Auto','Electrochromic tint']],
       a:()=>disp.localToWorld(new THREE.Vector3(.08,.06,0)),ry:.25,rx:.04,d:2.7},
-    camera:{n:'03',k:'Camera',h:'It sees what you see',p:'A camera and depth sensor sit above the bridge. They read signs, pin labels to doors and routes, and translate text. The light beside the lens turns on whenever it records, and nobody can turn that light off.',s:[['12 MP','Camera'],['ToF','Depth sensor'],['Always','Recording light']],
+    camera:{n:'03',k:'Camera',h:'It sees what you see',p:'A camera and depth sensor sit at the left end of the bridge bar, sharing it with the compute stack. They read signs, pin labels to doors and routes, and translate text. The light beside the lens turns on whenever it records, and nobody can turn that light off.',s:[['12 MP','Camera'],['ToF','Depth sensor'],['Always','Recording light']],
       a:()=>camG.localToWorld(new THREE.Vector3(-.035,0,.03)),ry:-.3,rx:.22,d:2.2},
-    audio:{n:'04',k:'Audio & mic',h:'Sound in the clasp',p:'There\'s no boom mic. Each ear clasp holds a bone-conduction speaker and three tiny microphones that pick your voice out of street noise, so you talk to Visor the way chip users think to it.',s:[['Bone','Conduction audio'],['3 × 2','Beamforming mics'],['Tap','Clasp controls']],
+    compute:{n:'04',k:'Compute',h:'The part that has to think',p:'Everything the visor does on your behalf happens in the die on the right of the bridge bar: reading a sign, holding a route to a door, deciding which of the two hundred things in front of you is worth a label. A chip user borrows the city\u2019s compute through the link. A visor has no link into your head, so it carries its own, and you can see it, with the fins that get rid of the heat it makes.',s:[['4 nm','Vision SoC'],['11 TOPS','On-device'],['Passive','Fin stack'],['Nothing','Leaves the frame']],
+      a:()=>camG.localToWorld(new THREE.Vector3(.072,0,.03)),ry:.34,rx:.26,d:2.1},
+    audio:{n:'05',k:'Audio & mic',h:'Sound in the clasp',p:'There\'s no boom mic. Each ear clasp holds a bone-conduction speaker and three tiny microphones that pick your voice out of street noise, so you talk to Visor the way chip users think to it.',s:[['Bone','Conduction audio'],['3 × 2','Beamforming mics'],['Tap','Clasp controls']],
       a:()=>clasps[1].localToWorld(new THREE.Vector3(-.07,-.04,.04)),ry:-1.25,rx:.08,d:2.3},
-    fit:{n:'05',k:'Ear hook',h:'Clasped, not perched',p:'The hooks curve behind both ears and lock the band in place, so it stays on when you run for a train. The battery is split between the two clasps to keep the front light.',s:[['38 g','Total weight'],['14 h','Battery'],['2','Ear clasps']],
+    fit:{n:'06',k:'Ear hook',h:'Clasped, not perched',p:'The hooks curve behind both ears and lock the band in place, so it stays on when you run for a train. The battery is split between the two clasps to keep the front light.',s:[['38 g','Total weight'],['14 h','Battery'],['2','Ear clasps']],
       a:()=>clasps[1].localToWorld(new THREE.Vector3(0,-.2,-.04)),ry:-1.05,rx:.38,d:3.1,ex:1},
-    frame:{n:'06',k:'Frame',h:'One strip of glass',p:'The lens, brow and straps are one moulded band in Intellink blue. Hinges at each end fold the straps flat, and the strap carries the antenna that keeps you on the link.',s:[['1','Moulded band'],['Fold','Flat hinges'],['Link','Antenna in strap']],
+    frame:{n:'07',k:'Frame',h:'One strip of glass',p:'The lens, brow and straps are one moulded band in Intellink blue. Hinges at each end fold the straps flat, and the strap carries the antenna that keeps you on the link.',s:[['1','Moulded band'],['Fold','Flat hinges'],['Link','Antenna in strap']],
       a:()=>hinges[1].localToWorld(new THREE.Vector3(0,.06,0)),ry:-.75,rx:.18,d:3.0}};
   const KEYS=Object.keys(PARTS);
   const hots=$('#vzHots'),list=$('#vzList');
